@@ -1,0 +1,13 @@
+@model int
+
+@{
+	ViewData["Title"] = "Event Not Found";
+}
+
+<section class="container py-4">
+	<div class="alert alert-warning" role="alert">
+		<h1 class="h4 alert-heading">Event Not Found</h1>
+		<p class="mb-3">No published event with ID <strong>@Model</strong> was found.</p>
+		<a asp-action="Index" class="btn btn-primary btn-sm">Back to Events</a>
+	</div>
+</section>
