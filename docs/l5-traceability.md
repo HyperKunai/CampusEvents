@@ -1,4 +1,3 @@
-cat << 'EOF' > docs/l5-traceability.md
 # CEMS Lesson 5 — Working Traceability Evidence
 
 Date: 2026-12-08
