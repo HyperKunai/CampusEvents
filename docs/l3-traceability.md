@@ -1,4 +1,4 @@
-cat << 'EOF' > docs/lesson-03-traceability.md
+cat << 'EOF' > docs/l3-traceability.md
 # CEMS Lesson 3 — Working Traceability Evidence
 
 **Environment & Execution Notes:**
