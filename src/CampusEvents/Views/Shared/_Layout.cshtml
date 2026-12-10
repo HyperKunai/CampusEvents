@@ -2,51 +2,47 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<title>@ViewData["Title"] - CampusEvents</title>
 	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
+
 <body>
 	<header class="site-header">
 		<div class="site-shell site-header-inner">
-			<a class="site-brand"
-			   asp-controller="Home"
-			   asp-action="Index">CampusEvents</a>
+			<a class="site-brand" asp-controller="Home" asp-action="Index">CampusEvents</a>
 
 			<nav class="site-nav" aria-label="Primary navigation">
 				<ul class="site-nav-list">
 					<li>
-						<a class="site-nav-link"
-						   asp-controller="Home"
-						   asp-action="Index">Home</a>
+						<a class="site-nav-link" asp-controller="Home" asp-action="Index">Home</a>
 					</li>
 					<li>
-						<a class="site-nav-link"
-						   asp-controller="Events"
-						   asp-action="Index">Events</a>
+						<a class="site-nav-link" asp-controller="Events" asp-action="Index">Events</a>
 					</li>
 					<li>
-						<a class="site-nav-link"
-						   asp-controller="Home"
-						   asp-action="Privacy">Privacy</a>
+						<a class="site-nav-link" asp-controller="Home" asp-action="Privacy">Privacy</a>
 					</li>
 
 					@if (User.Identity?.IsAuthenticated == true)
 					{
 						<li>
-							<a class="site-nav-link"
-							   asp-controller="Participant"
-							   asp-action="Index">Participant Area</a>
+							<a class="site-nav-link" asp-controller="Participant" asp-action="Index">Participant Area</a>
+						</li>
+
+						<li>
+							<a class="site-nav-link" asp-controller="Registrations" asp-action="Mine">
+								My Registrations
+							</a>
 						</li>
 
 						@if (User.IsInRole(RoleNames.Organizer))
 						{
 							<li>
-								<a class="site-nav-link"
-									asp-controller="Events"
-									asp-action="Manage">
+								<a class="site-nav-link" asp-controller="Events" asp-action="Manage">
 									Organizer Events
 								</a>
 							</li>
@@ -55,14 +51,10 @@
 					else
 					{
 						<li>
-							<a class="site-nav-link"
-							   asp-controller="Account"
-							   asp-action="Register">Register</a>
+							<a class="site-nav-link" asp-controller="Account" asp-action="Register">Register</a>
 						</li>
 						<li>
-							<a class="site-nav-link"
-							   asp-controller="Account"
-							   asp-action="Login">Login</a>
+							<a class="site-nav-link" asp-controller="Account" asp-action="Login">Login</a>
 						</li>
 					}
 				</ul>
@@ -82,13 +74,9 @@
 							<span class="role-label">Administrator</span>
 						}
 
-						<form asp-controller="Account"
-						      asp-action="Logout"
-						      method="post"
-						      asp-antiforgery="true"
-						      class="logout-form">
-							<button type="submit"
-							        class="link-button">
+						<form asp-controller="Account" asp-action="Logout" method="post" asp-antiforgery="true"
+							  class="logout-form">
+							<button type="submit" class="link-button">
 								Logout
 							</button>
 						</form>
@@ -112,4 +100,5 @@
 		</div>
 	</footer>
 </body>
+
 </html>
