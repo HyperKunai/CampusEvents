@@ -93,9 +93,14 @@ namespace CampusEvents.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("TEXT");
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("Categories");
                 });
@@ -146,12 +151,7 @@ namespace CampusEvents.Migrations
 
                     b.HasIndex("OrganizerId");
 
-                    b.ToTable("Events", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_Events_CapacityPositive", "[Capacity] > 0");
-
-                            t.HasCheckConstraint("CK_Events_StartBeforeEnd", "[StartDateTime] < [EndDateTime]");
-                        });
+                    b.ToTable("Events");
                 });
 
             modelBuilder.Entity("CampusEvents.Models.Registration", b =>
@@ -313,13 +313,13 @@ namespace CampusEvents.Migrations
                     b.HasOne("CampusEvents.Models.Category", "Category")
                         .WithMany("Events")
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("CampusEvents.Models.ApplicationUser", "Organizer")
                         .WithMany("OrganizedEvents")
                         .HasForeignKey("OrganizerId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Category");

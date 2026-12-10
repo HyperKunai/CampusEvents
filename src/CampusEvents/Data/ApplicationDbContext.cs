@@ -6,9 +6,16 @@ namespace CampusEvents.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
-	public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
+	public const string SqlServerCategoryNameCollation = "SQL_Latin1_General_CP1_CI_AS";
+	public const string SqliteCategoryNameCollation = "NOCASE";
+
+	public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+		: base(options)
 	{
 	}
+
+	public string EffectiveCategoryNameCollation =>
+		Database.IsSqlite() ? SqliteCategoryNameCollation : SqlServerCategoryNameCollation;
 
 	public DbSet<Category> Categories => Set<Category>();
 
@@ -20,50 +27,38 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 	{
 		base.OnModelCreating(modelBuilder);
 
-		modelBuilder.Entity<ApplicationUser>(entity =>
+		modelBuilder.Entity<Registration>(entity =>
 		{
-			entity.Property(user => user.DisplayName).IsRequired();
+			entity.HasOne(registration => registration.User)
+				.WithMany(user => user.Registrations)
+				.HasForeignKey(registration => registration.UserId)
+				.OnDelete(DeleteBehavior.Restrict);
+
+			entity.HasOne(registration => registration.Event)
+				.WithMany(eventItem => eventItem.Registrations)
+				.HasForeignKey(registration => registration.EventId)
+				.OnDelete(DeleteBehavior.Restrict);
+
+			entity.HasIndex(registration => registration.EventId);
+			entity.HasIndex(registration => new { registration.UserId, registration.EventId }).IsUnique();
 		});
 
 		modelBuilder.Entity<Category>(entity =>
 		{
-			entity.Property(category => category.Name).IsRequired();
-		});
+			var nameProperty = entity.Property(category => category.Name)
+				.IsRequired()
+				.HasMaxLength(100);
 
-		modelBuilder.Entity<Event>(entity =>
-		{
-			entity.Property(eventItem => eventItem.Title).IsRequired();
-			entity.Property(eventItem => eventItem.Description).IsRequired();
-			entity.Property(eventItem => eventItem.Location).IsRequired();
-
-			entity.HasOne(eventItem => eventItem.Category)
-				.WithMany(category => category.Events)
-				.HasForeignKey(eventItem => eventItem.CategoryId)
-				.OnDelete(DeleteBehavior.Restrict);
-
-			entity.HasOne(eventItem => eventItem.Organizer)
-				.WithMany(user => user.OrganizedEvents)
-				.HasForeignKey(eventItem => eventItem.OrganizerId)
-				.OnDelete(DeleteBehavior.Restrict);
-
-			entity.ToTable("Events", table =>
+			if (Database.IsSqlite())
 			{
-				table.HasCheckConstraint("CK_Events_StartBeforeEnd", "[StartDateTime] < [EndDateTime]");
+				nameProperty.UseCollation(SqliteCategoryNameCollation);
+			}
+			else
+			{
+				nameProperty.UseCollation(SqlServerCategoryNameCollation);
+			}
 
-				table.HasCheckConstraint("CK_Events_CapacityPositive", "[Capacity] > 0");
-			});
-		});
-
-		modelBuilder.Entity<Registration>(entity =>
-		{
-		entity.HasOne(registration => registration.User).WithMany(user => user.Registrations)
-			.HasForeignKey(registration => registration.UserId).OnDelete(DeleteBehavior.Restrict);
-
-		entity.HasOne(registration => registration.Event).WithMany(eventItem => eventItem.Registrations)
-			.HasForeignKey(registration => registration.EventId).OnDelete(DeleteBehavior.Restrict);
-
-		entity.HasIndex(registration => registration.EventId);
-		entity.HasIndex(registration => new { registration.UserId, registration.EventId }).IsUnique();
+			entity.HasIndex(category => category.Name).IsUnique();
 		});
 	}
 }

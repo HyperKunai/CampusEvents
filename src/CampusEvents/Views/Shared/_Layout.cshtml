@@ -47,6 +47,13 @@
 								</a>
 							</li>
 						}
+						@if (User.IsInRole(RoleNames.Administrator))
+						{
+							<li class="nav-item">
+								<a asp-controller="Admin" asp-action="Index">Administration</a>
+							</li>
+						}
+
 					}
 					else
 					{
