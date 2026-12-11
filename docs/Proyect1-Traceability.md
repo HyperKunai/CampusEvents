@@ -1,0 +1,34 @@
+# Project 1 — CEMS traceability and acceptance evidence
+
+## Requirement status legend
+
+- PLANNED: requirement-related implementation is scheduled.
+- DEFERRED: requirement-related work has an explicit approved deferral.
+- PARTIAL: only part of the required scope is complete or supported by observed results.
+- IMPLEMENTED—UNVERIFIED: implementation exists; the relevant observed check is outstanding.
+- VERIFIED FOR LESSON SLICE: a bounded behavior has been observed successfully.
+- FAILED: an executed check did not meet its expected result.
+
+## Requirement and acceptance records
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| `UC-001`, `FR-SRH-001`–`FR-SRH-009`, `AC-001` | `src/CampusEvents/Controllers/EventsController.cs`, `EventSearchViewModel`, `Views/Events/Index.cshtml`, `Views/Events/Details.cshtml` | Inherited catalog tests; Lesson 9 final filter/10-25-50/boundary/browser checks pending | PARTIAL | Preserve 10/25/50 paging, filtering before materialization, and stable sort |
+| `UC-002`, `FR-ACC-001`–`FR-ACC-007`, `AC-002` | `AccountController`, Login/Register/Logout views, Identity cookie config | Inherited Identity HTTP tests; Lesson 9 rate-limit & lockout review pending | PARTIAL | Generic invalid-login feedback and safe local return URLs |
+| `UC-005`, `FR-EVT-001`–`FR-EVT-011`, `BR-EVT-001`–`BR-EVT-010`, `AC-003` | `EventsController`, Event forms/ViewModels, lifecycle actions | Inherited lifecycle tests; Lesson 9 cross-writer lock tests & browser checks pending | PARTIAL | Enforce ownership, status/time rules, and row-lock coordination |
+| `UC-003`, `UC-004`, `FR-REG-001`–`FR-REG-008`, `AC-004` | `RegistrationService`, `RegistrationsController`, `Views/Registrations/Mine.cshtml` | Inherited service/HTTP tests; Lesson 9 lock-coordinated cancel & persistence pending | PARTIAL | Guard duplicates, status/start time, and cancellation rules |
+| `BR-REG-002`–`BR-REG-004`, `BR-EVT-009`, `BR-CAT-001`–`BR-CAT-002`, `AC-005` | `ApplicationDbContext`, migrations (`AddParticipantRegistrations`, `EnforceCategoryNameUniqueness`), `RegistrationService`, `AdminCategoriesController` | Applied in local SQLite (`2026-12-10`); SQL Server/final regression checks pending | PARTIAL | Capacity invariant, unique category name, and referenced-category guard |
+| `UC-006`, `FR-REG-009`, `FR-REG-010`, `AC-006` | `EventsController.Registrations`, `OrganizerRegistrationViewModel`, `Views/Events/Registrations.cshtml` | Lesson 8 implementation complete; Lesson 9 regression/negative-disclosure pending | PARTIAL | `Organizer AND (owner OR Administrator)` exception |
+| `UC-007`, `UC-008`, `FR-ADM-001`–`FR-ADM-007`, `AC-007` | `AdminController`, `AdminUsersController`, `AdminCategoriesController` and views | Lesson 8 implementation complete (`2026-12-10`); Lesson 9 checks pending | PARTIAL | All-owner/all-status paging, role grants, case-insensitive categories |
+| `NFR-REL-001`, `AC-008` | EF Core persistence and migrations | Local SQLite migration verified (`2026-12-10`); refresh/restart & SQL Server pending | PARTIAL | Do not drop DB or bypass migrations |
+| SRS §11, `NFR-SEC-005`, `AC-009` | `Program.cs` exception handler, `HomeController.Error`, `Views/Shared/Error.cshtml` | Lesson 9 hardening and non-Development 500 check pending | PARTIAL | Separate expected refusals from unexpected faults |
+| `AC-010` | `tests/CampusEvents.Tests/` | `dotnet test ./CampusEvents.slnx --configuration Release` passed (`Build succeeded in 12.8s`, `total: 1, failed: 0, succeeded: 1, skipped: 0`, duration `2.4s`) on `2026-12-10` | VERIFIED FOR LESSON SLICE | Release build and xUnit test run passed with zero failures |
+| `NFR-SEC-001`–`NFR-SEC-004` | `[Authorize]`, ownership filters, anti-forgery, secrets/seed config, NuGet audit (`GHSA-47j5-f64q-w7xc`) | Audited NuGet packages on SDK `10.0.404` (`Microsoft.AspNetCore.Identity.EntityFrameworkCore` & `Microsoft.Extensions.Identity.Core` `10.0.13` flagged `Moderate`); `git ls-files` checked; negative tests pending | PARTIAL | No secrets or participant data in source control; track patched `10.0.x` Identity upgrade |
+| `NFR-PER-001`, `NFR-PER-002` | Public/Admin query composition and single-user browse/Details timing | Query review and single-user timing measurement pending in Lesson 9 | PARTIAL | Record dataset size, environment, and measured durations |
+| `NFR-USA-001`–`NFR-USA-004`, `NFR-ACC-001`–`NFR-ACC-003`, `NFR-COM-001`–`NFR-COM-002`, `AC-011` | Razor views, CSS, keyboard navigation, responsive layout | Browser/keyboard/viewport verification pending in Lesson 9 | PARTIAL | Record browsers, versions, viewports, and observed behavior |
+| `AC-012` | Release artifact (`artifacts/CampusEvents-Release.tar`, SHA-256 `5da44a680c518128361879b272dba97ac5c391bad26dd5d7c7694171f9f7d865`) and CI workflow (`.github/workflows/cems-ci.yml`) | Release artifact built and SHA-256 computed on `2026-12-10` (commit `9b8c0783b6a2b41380d08da9210cdf4c8474bfbc`); CI workflow & Lesson 10 live host deployment/smoke tests pending | PARTIAL | Do not mark `AC-012` complete until Lesson 10 live verification |
+| `AC-013` | Root `README.md`, `docs/Project1-Traceability.md`, `docs/Production-Readiness.md`, `docs/Operations-SOP.md`, `docs/Recovery-and-Incident-Response.md` | `README.md`, `docs/Operations-SOP.md`, `docs/Recovery-and-Incident-Response.md`, and `docs/Production-Readiness.md` updated on `lesson-09` (`2026-12-10`) | VERIFIED FOR LESSON SLICE | Verify commands, paths, prerequisites, and links across all docs |
+
+## Evidence context
+
+Date: 2026-12-10 | Environment / dataset: Local Linux Mint 22.3 development (.NET SDK `10.0.404`, `CampusEvents.slnx`), SQLite migration `20261210151238_EnforceCategoryNameUniqueness` applied | Procedure / command or scenario: `dotnet test ./CampusEvents.slnx --configuration Release`, `dotnet list ... package --vulnerable --include-transitive`, `git status --short` / `git ls-files`, and `dotnet publish ./src/CampusEvents/CampusEvents.csproj -c Release -o ./artifacts/CampusEvents-Release` + `tar` + `sha256sum` | Observed outcome: `Release` build (`12.8s`), xUnit test run (`total: 1, failed: 0, succeeded: 1, skipped: 0`, `2.4s`), and `Release` archive (`CampusEvents-Release.tar`, SHA-256 `5da44a680c518128361879b272dba97ac5c391bad26dd5d7c7694171f9f7d865`) succeeded; NuGet audit recorded `Moderate` advisory `GHSA-47j5-f64q-w7xc` on `Microsoft.AspNetCore.Identity.EntityFrameworkCore` / `Microsoft.Extensions.Identity.Core` `10.0.13` | Commit / repository reference: Branch `lesson-09` (branched from `lesson-08`), commit `9b8c0783b6a2b41380d08da9210cdf4c8474bfbc`

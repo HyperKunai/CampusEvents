@@ -1,8 +1,10 @@
 using CampusEvents.Models;
+using CampusEvents.Security;
 using CampusEvents.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CampusEvents.Controllers;
 
@@ -11,7 +13,9 @@ public class AccountController : Controller
 	private readonly UserManager<ApplicationUser> _userManager;
 	private readonly SignInManager<ApplicationUser> _signInManager;
 
-	public AccountController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager)
+	public AccountController(
+		UserManager<ApplicationUser> userManager,
+		SignInManager<ApplicationUser> signInManager)
 	{
 		_userManager = userManager;
 		_signInManager = signInManager;
@@ -21,11 +25,12 @@ public class AccountController : Controller
 	[AllowAnonymous]
 	public IActionResult Register()
 	{
-		return View();
+		return View(new RegisterViewModel());
 	}
 
 	[HttpPost]
 	[AllowAnonymous]
+	[EnableRateLimiting("account-post")]
 	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> Register(RegisterViewModel model)
 	{
@@ -34,63 +39,64 @@ public class AccountController : Controller
 			return View(model);
 		}
 
+		var email = model.Email.Trim();
 		var user = new ApplicationUser
 		{
-			UserName = model.Email,
-			Email = model.Email,
-			DisplayName = model.DisplayName
+			UserName = email,
+			Email = email,
+			DisplayName = model.DisplayName.Trim()
 		};
 
-		var result = await _userManager.CreateAsync(user, model.Password);
-
-		if (result.Succeeded)
+		var createResult = await _userManager.CreateAsync(user, model.Password);
+		if (!createResult.Succeeded)
 		{
-			TempData["AccountNotice"] = "Account created. Sign in to continue.";
-			return RedirectToAction("Index", "Events");
-		}
+			foreach (var error in createResult.Errors)
+			{
+				ModelState.AddModelError(string.Empty, error.Description);
+			}
 
-		foreach (var error in result.Errors)
-		{
-			ModelState.AddModelError(string.Empty, error.Description);
+			return View(model);
 		}
+		
+		await _signInManager.SignInAsync(user, isPersistent: false);
 
-		return View(model);
+		return RedirectToAction("Index", "Events");
 	}
 
 	[HttpGet]
 	[AllowAnonymous]
 	public IActionResult Login(string? returnUrl = null)
 	{
-		return View(new LoginViewModel
-		{
-			ReturnUrl = returnUrl
-		});
+		ViewData["ReturnUrl"] = returnUrl;
+		return View(new LoginViewModel());
 	}
 
 	[HttpPost]
 	[AllowAnonymous]
+	[EnableRateLimiting("account-post")]
 	[ValidateAntiForgeryToken]
-	public async Task<IActionResult> Login(LoginViewModel model)
+	public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
 	{
+		ViewData["ReturnUrl"] = returnUrl;
+
 		if (!ModelState.IsValid)
 		{
 			return View(model);
 		}
 
-		var result = await _signInManager.PasswordSignInAsync(model.Email, model.Password, false, false);
-
+		var email = model.Email.Trim();
+		var result = await _signInManager.PasswordSignInAsync(email, model.Password, false, false);
 		if (result.Succeeded)
 		{
-			if (Url.IsLocalUrl(model.ReturnUrl))
+			if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
 			{
-				return LocalRedirect(model.ReturnUrl);
+				return Redirect(returnUrl);
 			}
 
 			return RedirectToAction("Index", "Events");
 		}
 
-		ModelState.AddModelError(string.Empty, "Invalid login attempt.");
-
+		ModelState.AddModelError(string.Empty, "Invalid email or password.");
 		return View(model);
 	}
 
@@ -100,15 +106,13 @@ public class AccountController : Controller
 	public async Task<IActionResult> Logout()
 	{
 		await _signInManager.SignOutAsync();
-
-		return RedirectToAction("Index", "Events");
+		return RedirectToAction("Index", "Home");
 	}
 
 	[HttpGet]
-	[Authorize]
+	[AllowAnonymous]
 	public IActionResult AccessDenied()
 	{
-		Response.StatusCode = StatusCodes.Status403Forbidden;
 		return View();
 	}
 }

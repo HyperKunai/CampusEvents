@@ -1,0 +1,45 @@
+name: CEMS CI
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10.0.x
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore solution dependencies
+        run: dotnet restore ./CampusEvents.slnx
+
+      - name: Build solution in Release
+        run: dotnet build ./CampusEvents.slnx --configuration Release --no-restore
+
+      - name: Run automated tests in Release
+        run: dotnet test ./CampusEvents.slnx --configuration Release --no-build
+
+      - name: Publish Release artifact and compute SHA-256
+        shell: bash
+        run: |
+          mkdir -p ./artifacts
+          dotnet publish ./src/CampusEvents/CampusEvents.csproj -c Release --no-build -o ./artifacts/CampusEvents-Release
+          tar -cf ./artifacts/CampusEvents-Release.tar -C ./artifacts/CampusEvents-Release .
+          sha256sum ./artifacts/CampusEvents-Release.tar | tee ./artifacts/CampusEvents-Release.tar.sha256
+
+      - name: Upload Release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CampusEvents-Release
+          path: |
+            ./artifacts/CampusEvents-Release.tar
+            ./artifacts/CampusEvents-Release.tar.sha256
